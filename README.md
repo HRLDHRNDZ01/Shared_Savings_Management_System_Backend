@@ -129,6 +129,10 @@ git push -u origin feature/user-group-sidebar-access
    - `FRONTEND_URL` = `https://shared-savings-management-system-fr.vercel.app`
    - `DATABASE_URL` = your external PostgreSQL connection string
    - `DB_URL` = same PostgreSQL connection string
+   - `MAIL_MAILER` = `resend`
+   - `RESEND_API_KEY` = API key from [Resend](https://resend.com)
+   - `MAIL_FROM_ADDRESS` = `beth.t@example.com` (or a verified domain sender)
+   - `MAIL_FROM_NAME` = `SSMS`
 5. Wait for deploy → open `/api/health`
 6. Default seeded logins (first boot only):
    - `admin` / `password`

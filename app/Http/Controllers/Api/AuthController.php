@@ -11,11 +11,14 @@ use App\Http\Requests\Api\ResetPasswordRequest;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Models\User;
 use App\Models\UserGroup;
+use App\Support\OutboundMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -122,9 +125,21 @@ class AuthController extends Controller
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $status = Password::sendResetLink([
-            'email' => $request->string('email')->toString(),
-        ]);
+        OutboundMail::ensureConfigured();
+
+        try {
+            $status = Password::sendResetLink([
+                'email' => $request->string('email')->toString(),
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Password reset email failed to send.', [
+                'message' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to send a reset link right now. Please try again later.',
+            ], 503);
+        }
 
         if ($status === Password::RESET_THROTTLED) {
             throw ValidationException::withMessages([
