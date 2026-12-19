@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\InvitationStatus;
 use App\Enums\SpaceMemberRole;
 use App\Enums\SpaceStatus;
 use App\Enums\SpaceType;
@@ -98,6 +99,35 @@ class SpaceController extends Controller
                 'members' => $members,
                 'member_count' => $members->count(),
             ],
+        ]);
+    }
+
+    public function destroy(Request $request, Space $space): JsonResponse
+    {
+        $userId = $request->user()->getKey();
+
+        $isOwner = (int) $space->user_id === (int) $userId
+            || $space->members()
+                ->where('user_id', $userId)
+                ->where('role', SpaceMemberRole::Owner)
+                ->exists();
+
+        if (! $isOwner) {
+            return response()->json([
+                'message' => 'Only the space owner can delete this space.',
+            ], 403);
+        }
+
+        DB::transaction(function () use ($space) {
+            $space->invitations()
+                ->where('status', InvitationStatus::Pending)
+                ->update(['status' => InvitationStatus::Cancelled]);
+
+            $space->delete();
+        });
+
+        return response()->json([
+            'message' => 'Space deleted successfully.',
         ]);
     }
 }

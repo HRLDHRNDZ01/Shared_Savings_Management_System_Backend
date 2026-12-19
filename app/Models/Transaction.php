@@ -37,6 +37,6 @@ class Transaction extends Model
 
     public function space(): BelongsTo
     {
-        return $this->belongsTo(Space::class, 'space_id', 'space_id');
+        return $this->belongsTo(Space::class, 'space_id', 'space_id')->withTrashed();
     }
 }

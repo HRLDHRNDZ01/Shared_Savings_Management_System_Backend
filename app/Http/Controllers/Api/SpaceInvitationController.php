@@ -28,6 +28,7 @@ class SpaceInvitationController extends Controller
             ->with(['space:space_id,name,type', 'inviter:'.User::PUBLIC_COLUMNS])
             ->where('invited_user_id', $request->user()->getKey())
             ->where('status', InvitationStatus::Pending)
+            ->whereHas('space', fn ($query) => $query->withoutTrashed())
             ->latest()
             ->get();
 
@@ -109,6 +110,12 @@ class SpaceInvitationController extends Controller
         if ($invitation->status !== InvitationStatus::Pending) {
             throw ValidationException::withMessages([
                 'invitation' => ['This invitation is no longer pending.'],
+            ]);
+        }
+
+        if (! $invitation->space || $invitation->space->trashed()) {
+            throw ValidationException::withMessages([
+                'invitation' => ['This space is no longer available.'],
             ]);
         }
 

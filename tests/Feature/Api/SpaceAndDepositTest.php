@@ -2,9 +2,14 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\InvitationStatus;
+use App\Enums\SpaceMemberRole;
+use App\Enums\SpaceType;
 use App\Enums\TransactionType;
 use App\Models\Space;
+use App\Models\SpaceInvitation;
 use App\Models\SpaceMember;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -150,5 +155,110 @@ class SpaceAndDepositTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['amount']);
+    }
+
+    public function test_owner_can_soft_delete_space(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
+
+        $space = Space::query()->create([
+            'user_id' => $owner->user_id,
+            'name' => 'Family Fund',
+            'type' => SpaceType::Shared,
+            'balance' => 250,
+            'status' => 'active',
+        ]);
+
+        SpaceMember::query()->create([
+            'space_id' => $space->space_id,
+            'user_id' => $owner->user_id,
+            'role' => SpaceMemberRole::Owner,
+        ]);
+
+        Transaction::query()->create([
+            'user_id' => $owner->user_id,
+            'space_id' => $space->space_id,
+            'type' => TransactionType::Deposit,
+            'amount' => 250,
+            'occurred_at' => now(),
+        ]);
+
+        $invitation = SpaceInvitation::query()->create([
+            'space_id' => $space->space_id,
+            'invited_by' => $owner->user_id,
+            'invited_user_id' => $invitee->user_id,
+            'status' => InvitationStatus::Pending,
+        ]);
+
+        $this->actingAs($owner)
+            ->deleteJson("/api/spaces/{$space->space_id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Space deleted successfully.');
+
+        $this->assertSoftDeleted('tbl_spaces', [
+            'space_id' => $space->space_id,
+        ]);
+
+        $this->assertDatabaseHas('tbl_spaces', [
+            'space_id' => $space->space_id,
+            'name' => 'Family Fund',
+            'balance' => 250,
+        ]);
+
+        $this->assertDatabaseHas('tbl_transactions', [
+            'space_id' => $space->space_id,
+            'amount' => 250,
+        ]);
+
+        $this->assertDatabaseHas('tbl_space_invitations', [
+            'space_invitation_id' => $invitation->space_invitation_id,
+            'status' => InvitationStatus::Cancelled->value,
+        ]);
+
+        $this->actingAs($owner)
+            ->getJson('/api/spaces')
+            ->assertOk()
+            ->assertJsonPath('data.space_count', 0);
+
+        $this->actingAs($invitee)
+            ->getJson('/api/invitations')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_member_cannot_delete_shared_space(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+
+        $space = Space::query()->create([
+            'user_id' => $owner->user_id,
+            'name' => 'Family Fund',
+            'type' => SpaceType::Shared,
+            'balance' => 0,
+            'status' => 'active',
+        ]);
+
+        SpaceMember::query()->create([
+            'space_id' => $space->space_id,
+            'user_id' => $owner->user_id,
+            'role' => SpaceMemberRole::Owner,
+        ]);
+
+        SpaceMember::query()->create([
+            'space_id' => $space->space_id,
+            'user_id' => $member->user_id,
+            'role' => SpaceMemberRole::Member,
+        ]);
+
+        $this->actingAs($member)
+            ->deleteJson("/api/spaces/{$space->space_id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tbl_spaces', [
+            'space_id' => $space->space_id,
+            'deleted_at' => null,
+        ]);
     }
 }
