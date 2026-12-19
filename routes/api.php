@@ -36,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/spaces', [SpaceController::class, 'index']);
     Route::post('/spaces', [SpaceController::class, 'store']);
+    Route::delete('/spaces/{space}', [SpaceController::class, 'destroy']);
     Route::get('/spaces/{space}/members', [SpaceController::class, 'members']);
     Route::post('/spaces/{space}/invitations', [SpaceInvitationController::class, 'store']);
 
@@ -48,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/transactions/withdrawal', [TransactionController::class, 'storeWithdrawal']);
     Route::post('/transactions/withdraw', [TransactionController::class, 'storeWithdrawal']);
     Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::get('/me/sidebar', [SidebarController::class, 'me']);
 });
 

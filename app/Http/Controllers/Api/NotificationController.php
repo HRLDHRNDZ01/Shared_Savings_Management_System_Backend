@@ -11,7 +11,9 @@ class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()
+        $user = $request->user();
+
+        $notifications = $user
             ->appNotifications()
             ->with([
                 'actor:'.User::PUBLIC_COLUMNS,
@@ -24,7 +26,22 @@ class NotificationController extends Controller
         return response()->json([
             'data' => [
                 'recent_notifications' => $notifications,
-                'unread_count' => $notifications->where('is_read', false)->count(),
+                'unread_count' => $user->appNotifications()->where('is_read', false)->count(),
+            ],
+        ]);
+    }
+
+    public function markAllAsRead(Request $request): JsonResponse
+    {
+        $request->user()
+            ->appNotifications()
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return response()->json([
+            'message' => 'All notifications marked as read.',
+            'data' => [
+                'unread_count' => 0,
             ],
         ]);
     }
