@@ -194,6 +194,53 @@ class AuthTest extends TestCase
         );
     }
 
+    public function test_forgot_password_fails_in_production_when_mail_is_not_configured(): void
+    {
+        Notification::fake();
+
+        $this->app['env'] = 'production';
+        config([
+            'app.env' => 'production',
+            'mail.default' => 'log',
+            'mail.from.address' => 'hello@example.com',
+        ]);
+
+        $this->postJson('/api/auth/forgot-password', [
+            'email' => 'test@example.com',
+        ])
+            ->assertStatus(503)
+            ->assertJsonPath('message', 'Password reset email is not configured on the server.');
+
+        Notification::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    public function test_forgot_password_sends_in_production_when_resend_is_configured(): void
+    {
+        Notification::fake();
+
+        $this->app['env'] = 'production';
+        config([
+            'app.env' => 'production',
+            'mail.default' => 'resend',
+            'mail.from.address' => 'beth.t@example.com',
+            'services.resend.key' => 're_test_key',
+            'app.frontend_url' => 'https://frontend.test',
+        ]);
+
+        $user = User::factory()->create([
+            'email' => 'test@example.com',
+        ]);
+
+        $this->postJson('/api/auth/forgot-password', [
+            'email' => $user->email,
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'If that email is registered, a password reset link has been sent.');
+
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+    }
+
     public function test_forgot_password_does_not_reveal_unknown_emails(): void
     {
         Notification::fake();
