@@ -94,11 +94,27 @@ Admins manage **user groups** and tick which sidebar pages each group can see.
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /api/me/sidebar` | Menus allowed for the logged-in user |
+| `GET /api/admin/users` | List users (`q`, `role`, `user_group_id`, optional `per_page`) |
+| `POST /api/admin/users` | Create user |
+| `GET /api/admin/users/{id}` | Show user |
+| `PUT /api/admin/users/{id}` | Update user |
+| `DELETE /api/admin/users/{id}` | Delete user (blocked if own account, last admin, or has spaces/transactions) |
+| `PUT /api/admin/users/{id}/group` | Assign a user to a group |
 | `GET /api/admin/user-groups` | List groups |
 | `POST /api/admin/user-groups` | Create group |
 | `PUT /api/admin/user-groups/{id}/menus` | Tick/save menus for a group |
-| `PUT /api/admin/users/{id}/group` | Assign a user to a group |
 | `GET /api/admin/sidebar-menus` | Menus available for ticking |
+
+Failed saves return **HTTP 422** with a prompt-ready payload:
+
+```json
+{
+  "message": "This username is already taken.",
+  "errors": {
+    "username": ["This username is already taken."]
+  }
+}
+```
 
 - **Admin** always gets all menus (including Maintenance).
 - Regular users get menus from their **one** assigned group.
