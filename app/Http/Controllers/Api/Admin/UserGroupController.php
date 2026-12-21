@@ -6,12 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\StoreUserGroupRequest;
 use App\Http\Requests\Api\Admin\SyncGroupMenusRequest;
 use App\Http\Requests\Api\Admin\UpdateUserGroupRequest;
-use App\Http\Requests\Api\Admin\UpdateUserGroupAssignmentRequest;
 use App\Models\SidebarMenu;
-use App\Models\User;
 use App\Models\UserGroup;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class UserGroupController extends Controller
 {
@@ -107,47 +104,6 @@ class UserGroupController extends Controller
 
         return response()->json([
             'data' => $menus,
-        ]);
-    }
-
-    public function users(Request $request): JsonResponse
-    {
-        $users = User::query()
-            ->with('userGroup:user_group_id,name')
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $q = '%'.$request->string('q')->toString().'%';
-                $query->where(function ($inner) use ($q) {
-                    $inner->where('username', 'like', $q)
-                        ->orWhere('first_name', 'like', $q)
-                        ->orWhere('last_name', 'like', $q)
-                        ->orWhere('name', 'like', $q)
-                        ->orWhere('email', 'like', $q);
-                });
-            })
-            ->orderBy('name')
-            ->limit(100)
-            ->get(['user_id', 'username', 'first_name', 'last_name', 'name', 'email', 'role', 'user_group_id']);
-
-        return response()->json([
-            'data' => $users,
-        ]);
-    }
-
-    public function assignUser(UpdateUserGroupAssignmentRequest $request, User $user): JsonResponse
-    {
-        if ($user->isAdmin()) {
-            return response()->json([
-                'message' => 'Admin users do not use sidebar groups.',
-            ], 422);
-        }
-
-        $user->update([
-            'user_group_id' => $request->input('user_group_id'),
-        ]);
-
-        return response()->json([
-            'message' => 'User group assignment updated.',
-            'data' => $user->fresh()->load('userGroup:user_group_id,name'),
         ]);
     }
 }

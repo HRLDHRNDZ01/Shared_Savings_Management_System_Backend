@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\UserGroupController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\NotificationController;
@@ -59,8 +60,12 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     });
 
     Route::get('/sidebar-menus', [UserGroupController::class, 'menus']);
-    Route::get('/users', [UserGroupController::class, 'users']);
-    Route::put('/users/{user}/group', [UserGroupController::class, 'assignUser']);
+    Route::get('/users', [AdminUserController::class, 'index']);
+    Route::post('/users', [AdminUserController::class, 'store']);
+    Route::get('/users/{user}', [AdminUserController::class, 'show']);
+    Route::put('/users/{user}', [AdminUserController::class, 'update']);
+    Route::delete('/users/{user}', [AdminUserController::class, 'destroy']);
+    Route::put('/users/{user}/group', [AdminUserController::class, 'assignGroup']);
 
     Route::get('/user-groups', [UserGroupController::class, 'index']);
     Route::post('/user-groups', [UserGroupController::class, 'store']);

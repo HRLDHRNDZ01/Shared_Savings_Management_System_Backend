@@ -21,4 +21,26 @@ class StoreUserGroupRequest extends FormRequest
             'menu_ids.*' => ['integer', 'exists:tbl_sidebar_menus,sidebar_menu_id'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Group name is required.',
+            'name.unique' => 'This group name is already taken.',
+            'menu_ids.*.exists' => 'One or more selected sidebar menus are invalid.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'menu_ids' => 'sidebar menus',
+        ];
+    }
 }
