@@ -53,14 +53,18 @@ class SpaceAndDepositTest extends TestCase
     public function test_user_can_create_shared_space(): void
     {
         $user = User::factory()->create();
+        $account = $user->storageAccounts()->create(['name' => 'GCash']);
 
         $this->actingAs($user)
             ->postJson('/api/spaces', [
                 'name' => 'Family Fund',
                 'type' => 'shared',
+                'storage_account_id' => $account->storage_account_id,
             ])
             ->assertCreated()
-            ->assertJsonPath('data.type', 'shared');
+            ->assertJsonPath('data.type', 'shared')
+            ->assertJsonPath('data.storage_account_id', $account->storage_account_id)
+            ->assertJsonPath('data.storage_account.name', 'GCash');
     }
 
     public function test_user_can_add_deposit(): void

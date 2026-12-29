@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SidebarController;
 use App\Http\Controllers\Api\SpaceController;
 use App\Http\Controllers\Api\SpaceInvitationController;
+use App\Http\Controllers\Api\StorageAccountController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -35,8 +36,13 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/users/search', [UserController::class, 'search']);
 
+    Route::get('/storage-accounts', [StorageAccountController::class, 'index']);
+    Route::post('/storage-accounts', [StorageAccountController::class, 'store']);
+    Route::delete('/storage-accounts/{storageAccount}', [StorageAccountController::class, 'destroy']);
+
     Route::get('/spaces', [SpaceController::class, 'index']);
     Route::post('/spaces', [SpaceController::class, 'store']);
+    Route::put('/spaces/{space}', [SpaceController::class, 'update']);
     Route::delete('/spaces/{space}', [SpaceController::class, 'destroy']);
     Route::get('/spaces/{space}/members', [SpaceController::class, 'members']);
     Route::post('/spaces/{space}/invitations', [SpaceInvitationController::class, 'store']);
