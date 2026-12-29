@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'target_amount',
     'balance',
     'status',
+    'storage_account_id',
 ])]
 class Space extends Model
 {
@@ -44,6 +45,11 @@ class Space extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function storageAccount(): BelongsTo
+    {
+        return $this->belongsTo(StorageAccount::class, 'storage_account_id', 'storage_account_id');
     }
 
     public function members(): HasMany

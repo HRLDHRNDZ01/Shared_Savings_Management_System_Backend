@@ -107,6 +107,11 @@ class User extends Authenticatable
         return $this->hasMany(Space::class, 'user_id', 'user_id');
     }
 
+    public function storageAccounts(): HasMany
+    {
+        return $this->hasMany(StorageAccount::class, 'user_id', 'user_id');
+    }
+
     public function spaceMemberships(): HasMany
     {
         return $this->hasMany(SpaceMember::class, 'user_id', 'user_id');
