@@ -8,6 +8,7 @@ use App\Enums\SpaceStatus;
 use App\Enums\SpaceType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreSpaceRequest;
+use App\Http\Requests\Api\UpdateSpaceRequest;
 use App\Models\Space;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class SpaceController extends Controller
         $userId = $request->user()->getKey();
 
         $spaces = Space::query()
+            ->with('storageAccount:storage_account_id,name')
             ->where('status', SpaceStatus::Active)
             ->where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
@@ -50,6 +52,7 @@ class SpaceController extends Controller
                 'target_amount' => $request->input('target_amount'),
                 'balance' => 0,
                 'status' => SpaceStatus::Active,
+                'storage_account_id' => $request->input('storage_account_id'),
             ]);
 
             $space->members()->create([
@@ -57,13 +60,49 @@ class SpaceController extends Controller
                 'role' => SpaceMemberRole::Owner,
             ]);
 
-            return $space->load('members');
+            return $space->load(['members', 'storageAccount:storage_account_id,name']);
         });
 
         return response()->json([
             'message' => 'Space created successfully.',
             'data' => $space,
         ], 201);
+    }
+
+    public function update(UpdateSpaceRequest $request, Space $space): JsonResponse
+    {
+        $userId = $request->user()->getKey();
+
+        $isOwner = (int) $space->user_id === (int) $userId
+            || $space->members()
+                ->where('user_id', $userId)
+                ->where('role', SpaceMemberRole::Owner)
+                ->exists();
+
+        if (! $isOwner) {
+            return response()->json([
+                'message' => 'Only the space owner can edit this space.',
+            ], 403);
+        }
+
+        if ($request->filled('name')) {
+            $space->name = $request->string('name')->toString();
+        }
+
+        if ($request->exists('target_amount')) {
+            $space->target_amount = $request->input('target_amount');
+        }
+
+        if ($request->exists('storage_account_id')) {
+            $space->storage_account_id = $request->input('storage_account_id');
+        }
+
+        $space->save();
+
+        return response()->json([
+            'message' => 'Space updated successfully.',
+            'data' => $space->fresh()->load(['members', 'storageAccount:storage_account_id,name']),
+        ]);
     }
 
     public function members(Request $request, Space $space): JsonResponse
